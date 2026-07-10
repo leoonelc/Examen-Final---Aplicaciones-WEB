@@ -2,6 +2,13 @@
 
 Sistema de gestion de transporte escolar desarrollado con Angular y Node.js.
 
+## Estructura
+
+```text
+backend/   API REST con Node.js y Express
+frontend/  Aplicacion web con Angular
+```
+
 ## Funciones principales
 
 - Menu principal con pantallas de Inicio, Gestion, Operacion y Reportes.
@@ -13,12 +20,35 @@ Sistema de gestion de transporte escolar desarrollado con Angular y Node.js.
 
 ## Ejecutar
 
+Instalar dependencias del backend:
+
 ```bash
+npm install --prefix backend
+npm run backend
+```
+
+Instalar dependencias del frontend:
+
+```bash
+npm install --prefix frontend
+npm run frontend
+```
+
+Tambien se puede entrar directamente en cada carpeta:
+
+```bash
+cd backend
 npm install
 npm start
 ```
 
-Aplicacion:
+```bash
+cd frontend
+npm install
+npm start
+```
+
+Aplicacion frontend:
 
 ```text
 http://127.0.0.1:4200
@@ -34,5 +64,5 @@ http://127.0.0.1:3000/api
 
 ```bash
 npm run build
-npm test -- --watch=false
+npm test
 ```
