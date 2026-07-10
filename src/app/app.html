@@ -1,0 +1,403 @@
+<main class="shell">
+  <section class="header">
+    <div class="header-copy">
+      <div class="brand-line">
+        <span class="brand-mark">TE</span>
+        <p class="eyebrow">Sistema escolar</p>
+      </div>
+      <h1>Gestion de Transporte Escolar</h1>
+      <p class="subtitle">
+        Control operativo de estudiantes, rutas, conductores y vehiculos desde un solo panel.
+      </p>
+    </div>
+
+    <div class="hero-card">
+      <img src="assets/school-bus-hero.png" alt="Bus escolar recogiendo estudiantes" />
+      <div class="hero-overlay">
+        <div class="status-pill">
+          <span class="dot"></span>
+          API local
+        </div>
+        <div class="corner-actions" aria-label="Acciones rapidas">
+          <button type="button" (click)="refreshAll()">Recargar</button>
+          <button type="button" (click)="openRecordModal()">Registrar</button>
+          <button type="button" (click)="selectView('operacion')">Operacion</button>
+          <button type="button" (click)="openReportModal()">PDF</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <nav class="app-menu" aria-label="Menu principal">
+    <button
+      type="button"
+      *ngFor="let item of menuItems"
+      [class.active]="activeView === item.key"
+      (click)="selectView(item.key)"
+    >
+      <strong>{{ item.label }}</strong>
+      <span>{{ item.helper }}</span>
+    </button>
+  </nav>
+
+  <section class="metrics" aria-label="Resumen del sistema">
+    <article>
+      <div class="metric-icon">ES</div>
+      <span>Estudiantes</span>
+      <strong>{{ resumen.estudiantes }}</strong>
+    </article>
+    <article>
+      <div class="metric-icon">RT</div>
+      <span>Rutas</span>
+      <strong>{{ resumen.rutas }}</strong>
+    </article>
+    <article>
+      <div class="metric-icon">CO</div>
+      <span>Conductores activos</span>
+      <strong>{{ resumen.conductoresActivos }}</strong>
+    </article>
+    <article>
+      <div class="metric-icon">BU</div>
+      <span>Capacidad total</span>
+      <strong>{{ resumen.capacidadTotal }}</strong>
+    </article>
+    <article>
+      <div class="metric-icon">OC</div>
+      <span>Ocupacion prom.</span>
+      <strong>{{ resumen.ocupacionPromedio }}%</strong>
+    </article>
+  </section>
+
+  <section *ngIf="activeView === 'dashboard'" class="screen dashboard-screen">
+    <div class="panel featured-panel">
+      <div>
+        <p class="eyebrow dark">Resumen operativo</p>
+        <h2>Estado general del transporte</h2>
+        <p>
+          El sistema tiene {{ resumen.rutasEnServicio }} rutas en servicio, {{ availableDriversCount }}
+          conductores disponibles y {{ resumen.vehiculosAsignados }} vehiculos asignados.
+        </p>
+      </div>
+      <div class="featured-actions">
+        <button type="button" (click)="openRecordModal('estudiantes')">Registrar estudiante</button>
+        <button type="button" (click)="openManagement('rutas')">Ver rutas</button>
+      </div>
+    </div>
+
+    <div class="dashboard-grid">
+      <div class="panel">
+        <div class="panel-title stacked">
+          <div>
+            <p>Actividad reciente</p>
+            <h2>Ultimos estudiantes</h2>
+          </div>
+        </div>
+        <div class="student-list">
+          <div *ngFor="let student of recentStudents">
+            <strong>{{ student['nombre'] }}</strong>
+            <span>{{ student['grado'] }} - {{ routeName(student['ruta_id']) }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title stacked">
+          <div>
+            <p>Estado de conductores</p>
+            <h2>Disponibilidad</h2>
+          </div>
+        </div>
+        <div class="status-grid">
+          <div>
+            <span>Activos</span>
+            <strong>{{ resumen.conductoresActivos }}</strong>
+          </div>
+          <div>
+            <span>Disponibles</span>
+            <strong>{{ availableDriversCount }}</strong>
+          </div>
+          <div>
+            <span>Inactivos</span>
+            <strong>{{ inactiveDriversCount }}</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section *ngIf="activeView === 'gestion'" class="screen">
+    <nav class="tabs" aria-label="Modulos del sistema">
+      <button
+        type="button"
+        *ngFor="let section of sections"
+        [class.active]="activeSection === section.key"
+        (click)="selectSection(section.key)"
+      >
+        <span>{{ section.icon }}</span>
+        {{ section.label }}
+      </button>
+    </nav>
+
+    <section class="workspace">
+      <aside class="side-stack">
+        <div class="panel quick-panel">
+          <div class="panel-title stacked">
+            <div>
+              <p>Panel rapido</p>
+              <h2>Acciones</h2>
+            </div>
+          </div>
+          <div class="quick-grid">
+            <button type="button" (click)="resetForm()">Nuevo</button>
+            <button type="button" (click)="clearSearch()">Limpiar filtro</button>
+            <button type="button" (click)="exportCsv()">CSV</button>
+            <button type="button" (click)="printReport()">Reporte</button>
+          </div>
+        </div>
+
+        <div class="panel report-panel">
+          <div class="panel-title stacked">
+            <div>
+              <p>Resumen del modulo</p>
+              <h2>{{ currentSection.label }}</h2>
+            </div>
+          </div>
+          <div class="report-list">
+            <div *ngFor="let item of activeReport">
+              <span>{{ item.label }}</span>
+              <strong>{{ item.value }}</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel module-panel">
+          <div class="panel-title stacked">
+            <div>
+              <p>Modulos de registro</p>
+              <h2>Abrir formulario</h2>
+            </div>
+          </div>
+          <div class="module-grid">
+            <button type="button" *ngFor="let section of sections" (click)="openRecordModal(section.key)">
+              <span>{{ section.icon }}</span>
+              {{ section.label }}
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <div class="panel table-panel">
+        <div class="panel-title compact">
+          <div>
+            <p>Registros cargados</p>
+            <h2>{{ records.length }} en total</h2>
+          </div>
+          <button class="secondary-button" type="button" (click)="openRecordModal(activeSection)">Nuevo registro</button>
+          <input
+            class="search"
+            type="search"
+            placeholder="Buscar"
+            [(ngModel)]="searchTerm"
+            name="searchTerm"
+          />
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th *ngFor="let column of currentSection.columns">{{ column.label }}</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let record of filteredRecords">
+                <td *ngFor="let column of currentSection.columns">
+                  {{ displayValue(record, column.name) }}
+                </td>
+                <td class="actions">
+                  <button type="button" class="icon-button" title="Editar" (click)="edit(record)">Editar</button>
+                  <button type="button" class="danger-button" title="Eliminar" (click)="remove(record)">
+                    Eliminar
+                  </button>
+                </td>
+              </tr>
+              <tr *ngIf="!filteredRecords.length">
+                <td [attr.colspan]="currentSection.columns.length + 1" class="empty">
+                  No hay registros que coincidan.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </section>
+
+  <section *ngIf="activeView === 'operacion'" class="screen operation-screen">
+    <div class="operation-photo panel">
+      <img src="assets/school-bus-operation.png" alt="Control de entrada de transporte escolar" />
+      <div>
+        <p class="eyebrow dark">Control de ruta</p>
+        <h2>Operacion separada del registro</h2>
+        <p>Consulta rutas, ocupacion y flota asignada sin mezclarlo con formularios de registro.</p>
+      </div>
+    </div>
+
+    <div class="panel-title outside">
+      <div>
+        <p>Operacion diaria</p>
+        <h2>Rutas, cupos y asignaciones</h2>
+      </div>
+      <button type="button" class="secondary-button" (click)="refreshAll()">Actualizar operacion</button>
+    </div>
+
+    <div class="route-board">
+      <article class="route-card" *ngFor="let route of allData.rutas">
+        <div>
+          <span class="route-zone">{{ route['zona'] }}</span>
+          <h3>{{ route['nombre'] }}</h3>
+          <p>{{ route['hora_salida'] }} - {{ route['hora_llegada'] }}</p>
+        </div>
+        <div class="route-load">
+          <span>{{ routeStudentCount(route['ruta_id']) }} estudiantes</span>
+          <div><i [style.width.%]="routeLoadPercent(route['ruta_id'])"></i></div>
+        </div>
+      </article>
+    </div>
+
+    <div class="panel table-panel">
+      <div class="panel-title compact">
+        <div>
+          <p>Flota asignada</p>
+          <h2>Vehiculos y conductores</h2>
+        </div>
+      </div>
+      <div class="fleet-grid">
+        <article *ngFor="let vehicle of vehiclesWithDriver">
+          <strong>{{ vehicle['placa'] }}</strong>
+          <span>{{ vehicle['modelo'] }}</span>
+          <small>{{ vehicle['capacidad'] }} cupos - {{ vehicle['conductor_nombre'] }}</small>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section *ngIf="activeView === 'reportes'" class="screen reports-screen">
+    <div class="report-hero panel">
+      <div>
+        <p class="eyebrow dark">Reportes</p>
+        <h2>Resumen listo para presentar</h2>
+        <p>
+          Exporta el modulo activo a CSV o imprime esta vista para entregar un informe rapido del estado del transporte.
+        </p>
+      </div>
+      <div class="featured-actions">
+        <button type="button" (click)="exportCsv()">Exportar modulo actual</button>
+        <button type="button" (click)="openReportModal()">Modulo PDF</button>
+      </div>
+    </div>
+
+    <div class="report-cards">
+      <article>
+        <span>Cobertura</span>
+        <strong>{{ resumen.rutasEnServicio }} / {{ resumen.rutas }}</strong>
+        <p>Rutas con estudiantes asignados.</p>
+      </article>
+      <article>
+        <span>Capacidad usada</span>
+        <strong>{{ resumen.ocupacionPromedio }}%</strong>
+        <p>Ocupacion general segun estudiantes registrados.</p>
+      </article>
+      <article>
+        <span>Disponibilidad</span>
+        <strong>{{ availableDriversCount }}</strong>
+        <p>Conductores disponibles para reemplazos o refuerzos.</p>
+      </article>
+    </div>
+  </section>
+
+  <section *ngIf="activeModal === 'registro'" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <p>{{ editingId ? 'Editar registro' : 'Nuevo registro' }}</p>
+          <h2>{{ currentSection.label }}</h2>
+        </div>
+        <button type="button" class="close-button" (click)="closeModal()">Cerrar</button>
+      </div>
+
+      <form class="form-grid modal-form" (ngSubmit)="save()" #recordForm="ngForm">
+        <label *ngFor="let field of currentSection.fields">
+          <span>{{ field.label }}</span>
+          <select
+            *ngIf="field.type === 'select'; else modalTextInput"
+            [(ngModel)]="form[field.name]"
+            [name]="field.name"
+            [required]="!!field.required"
+          >
+            <option value="">Seleccionar</option>
+            <option *ngFor="let option of field.options || []" [value]="option.value">
+              {{ option.label }}
+            </option>
+          </select>
+          <ng-template #modalTextInput>
+            <input
+              [type]="field.type"
+              [(ngModel)]="form[field.name]"
+              [name]="field.name"
+              [required]="!!field.required"
+              [placeholder]="field.placeholder || ''"
+            />
+          </ng-template>
+        </label>
+
+        <div class="form-actions modal-actions">
+          <button type="submit" [disabled]="recordForm.invalid || loading">
+            {{ editingId ? 'Actualizar' : 'Guardar' }}
+          </button>
+          <button class="ghost-button" type="button" (click)="resetForm()">Limpiar</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section *ngIf="activeModal === 'reporte'" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card report-modal">
+      <div class="modal-head">
+        <div>
+          <p>Modulo de impresion</p>
+          <h2>Reporte para PDF</h2>
+        </div>
+        <button type="button" class="close-button" (click)="closeModal()">Cerrar</button>
+      </div>
+
+      <div class="print-summary">
+        <article><span>Estudiantes</span><strong>{{ resumen.estudiantes }}</strong></article>
+        <article><span>Rutas</span><strong>{{ resumen.rutas }}</strong></article>
+        <article><span>Conductores activos</span><strong>{{ resumen.conductoresActivos }}</strong></article>
+        <article><span>Capacidad</span><strong>{{ resumen.capacidadTotal }}</strong></article>
+      </div>
+
+      <div class="report-list">
+        <div>
+          <span>Rutas en servicio</span>
+          <strong>{{ resumen.rutasEnServicio }}</strong>
+        </div>
+        <div>
+          <span>Ocupacion promedio</span>
+          <strong>{{ resumen.ocupacionPromedio }}%</strong>
+        </div>
+        <div>
+          <span>Modulo activo</span>
+          <strong>{{ currentSection.label }}</strong>
+        </div>
+      </div>
+
+      <div class="form-actions modal-actions">
+        <button type="button" (click)="printPdf()">Imprimir / Guardar PDF</button>
+        <button type="button" class="ghost-button" (click)="exportCsv()">Exportar CSV</button>
+      </div>
+    </div>
+  </section>
+</main>
